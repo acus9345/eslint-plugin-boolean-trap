@@ -1,0 +1,58 @@
+{
+  "name": "eslint-plugin-boolean-trap",
+  "version": "1.0.0",
+  "description": "ESLint rules that catch the boolean trap: positional true/false arguments and boolean parameters that make call sites unreadable.",
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "boolean-trap",
+    "boolean",
+    "readability",
+    "code-quality",
+    "typescript"
+  ],
+  "homepage": "https://github.com/acus9345/eslint-plugin-boolean-trap#readme",
+  "bugs": {
+    "url": "https://github.com/acus9345/eslint-plugin-boolean-trap/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acus9345/eslint-plugin-boolean-trap.git"
+  },
+  "license": "MIT",
+  "author": "acus9345",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test"
+  },
+  "engines": {
+    "node": "^18.18.0 || >=20.9.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@typescript-eslint/parser": "^8.71.2",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "typescript": "~6.0.3"
+  }
+}
