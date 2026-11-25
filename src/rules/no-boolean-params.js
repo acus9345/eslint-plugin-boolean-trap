@@ -13,6 +13,7 @@ const NULLISH_TYPES = new Set(['TSUndefinedKeyword', 'TSNullKeyword']);
  */
 function isBooleanType(type) {
   if (type.type === 'TSBooleanKeyword') return true;
+  if (type.type === 'TSLiteralType') return isBooleanLiteral(type.literal);
   if (type.type !== 'TSUnionType') return false;
   let hasBoolean = false;
   for (const member of type.types) {
@@ -46,7 +47,11 @@ function getBooleanParam(param) {
 
 /** @param {any} node */
 function isSetter(node) {
-  return (node.parent?.type === 'MethodDefinition' || node.parent?.type === 'Property') && node.parent.kind === 'set';
+  return (
+    (node.parent?.type === 'MethodDefinition' || node.parent?.type === 'Property') &&
+    node.parent.kind === 'set' &&
+    node.parent.value === node
+  );
 }
 
 /** @type {import('eslint').Rule.RuleModule} */

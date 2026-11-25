@@ -33,6 +33,7 @@ function getKeyName(key, computed) {
  * @returns {string | null}
  */
 export function getStaticName(node) {
+  if (!node) return null;
   switch (node.type) {
     case 'Identifier':
       return node.name;
@@ -45,6 +46,9 @@ export function getStaticName(node) {
     case 'ChainExpression':
     case 'TSNonNullExpression':
     case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSTypeAssertion':
+    case 'TSInstantiationExpression':
       return getStaticName(node.expression);
     case 'MemberExpression': {
       const property = getKeyName(node.property, node.computed);
@@ -74,7 +78,9 @@ export function getFunctionName(node) {
     case 'TSAbstractMethodDefinition':
     case 'Property':
     case 'PropertyDefinition':
-      return getKeyName(parent.key, parent.computed);
+    case 'AccessorProperty':
+    case 'TSAbstractAccessorProperty':
+      return parent.value === node ? getKeyName(parent.key, parent.computed) : null;
     case 'AssignmentExpression':
       return getStaticName(parent.left);
     default:

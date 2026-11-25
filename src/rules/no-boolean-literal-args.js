@@ -44,15 +44,46 @@ export default {
      * `fn(/* force *\/ true)`, `fn(true /* force *\/)` and a `// force` line comment
      * right after the trailing comma all count as a label.
      * @param {import('estree').Node} arg
+     * @param {import('eslint').AST.Token | null} callCloseParen
      */
-    function isLabeled(arg) {
-      if (sourceCode.getCommentsBefore(arg).length > 0) return true;
-      if (sourceCode.getCommentsAfter(arg).length > 0) return true;
-      const next = sourceCode.getTokenAfter(arg);
-      if (next?.value !== ',') return false;
-      return sourceCode
-        .getCommentsAfter(next)
-        .some((comment) => comment.type === 'Line' && comment.loc?.start.line === arg.loc?.end.line);
+    function isLabeled(arg, callCloseParen) {
+      /** @type {import('estree').Node | import('eslint').AST.Token} */
+      let startToken = arg;
+      /** @type {import('estree').Node | import('eslint').AST.Token} */
+      let endToken = arg;
+
+      while (true) {
+        const prev = sourceCode.getTokenBefore(startToken);
+        if (
+          sourceCode
+            .getCommentsBefore(startToken)
+            .some((comment) => comment.type !== 'Line' || comment.loc?.start.line !== prev?.loc?.end.line)
+        ) {
+          return true;
+        }
+        if (
+          sourceCode
+            .getCommentsAfter(endToken)
+            .some((comment) => comment.type !== 'Line' || comment.loc?.start.line === endToken.loc?.end.line)
+        ) {
+          return true;
+        }
+        const next = sourceCode.getTokenAfter(endToken);
+        if (
+          next?.value === ',' &&
+          sourceCode
+            .getCommentsAfter(next)
+            .some((comment) => comment.type === 'Line' && comment.loc?.start.line === endToken.loc?.end.line)
+        ) {
+          return true;
+        }
+        if (prev?.value === '(' && next?.value === ')' && next !== callCloseParen) {
+          startToken = prev;
+          endToken = next;
+          continue;
+        }
+        return false;
+      }
     }
 
     /** @param {import('estree').CallExpression | import('estree').NewExpression} node */
@@ -64,10 +95,11 @@ export default {
       const name = getStaticName(node.callee);
       if (isIgnored(name)) return;
       const callee = name ? `\`${name}\`` : 'this call';
+      const callCloseParen = sourceCode.getLastToken(node);
 
       args.forEach((arg, index) => {
         if (!isBooleanLiteral(arg)) return;
-        if (options.allowLabeledArguments && isLabeled(arg)) return;
+        if (options.allowLabeledArguments && isLabeled(arg, callCloseParen)) return;
         context.report({
           node: arg,
           messageId: options.allowLabeledArguments ? 'positionalBoolean' : 'positionalBooleanNoLabel',

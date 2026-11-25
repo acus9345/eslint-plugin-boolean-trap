@@ -32,6 +32,10 @@ ruleTester.run('no-boolean-literal-args', rule, {
     'save(data, /* overwrite */ true, /* backup */ false)',
     'save(data, true /* overwrite */)',
     'save(\n  data,\n  true, // overwrite\n  "x",\n)',
+    'save(\n  data,\n  // overwrite\n  true,\n)',
+    'save(data, /* overwrite= */ (true))',
+    'save(data, (true) /* overwrite= */)',
+    'save(\n  data,\n  (true), // overwrite\n  "x",\n)',
     {
       code: 'el.addEventListener("click", onClick, true)',
       options: [{ ignoreFunctions: ['addEventListener'] }],
@@ -110,6 +114,18 @@ ruleTester.run('no-boolean-literal-args', rule, {
       errors: [error('true', '2nd', '`save`', { line: 3, column: 3 })],
     },
     {
+      code: 'save(\n  data, // label for data\n  true,\n)',
+      errors: [error('true', '2nd', '`save`', { line: 3, column: 3 })],
+    },
+    {
+      code: 'save(\n  data,\n  true, // label for true\n  false,\n)',
+      errors: [error('false', '3rd', '`save`', { line: 4, column: 3 })],
+    },
+    {
+      code: 'save(\n  data,\n  true\n  // , false\n)',
+      errors: [error('true', '2nd', '`save`', { line: 3, column: 3 })],
+    },
+    {
       code: 'el.addEventListener("click", onClick, true)',
       options: [{ ignoreFunctions: ['removeEventListener', 'other.*'] }],
       errors: [error('true', '3rd', '`el.addEventListener`')],
@@ -127,7 +143,14 @@ ruleTester.run('no-boolean-literal-args', rule, {
 });
 
 tsRuleTester.run('no-boolean-literal-args (TypeScript)', rule, {
-  valid: ['save<Item>(item, { overwrite: true })', 'useState<boolean>(false)'],
+  valid: [
+    'save<Item>(item, { overwrite: true })',
+    'useState<boolean>(false)',
+    {
+      code: '(repo satisfies Repo).save(item, false)',
+      options: [{ ignoreFunctions: ['repo.save'] }],
+    },
+  ],
   invalid: [
     {
       code: 'save<Item>(item, true)',
@@ -136,6 +159,18 @@ tsRuleTester.run('no-boolean-literal-args (TypeScript)', rule, {
     {
       code: 'repo!.save(item, false)',
       errors: [error('false', '2nd', '`repo.save`')],
+    },
+    {
+      code: '(repo satisfies Repo).save(item, false)',
+      errors: [error('false', '2nd', '`repo.save`')],
+    },
+    {
+      code: '(<Repo>repo).save(item, false)',
+      errors: [error('false', '2nd', '`repo.save`')],
+    },
+    {
+      code: '(save<Item>)(item, false)',
+      errors: [error('false', '2nd', '`save`')],
     },
   ],
 });

@@ -127,5 +127,17 @@ tsRuleTester.run('no-boolean-params (TypeScript)', rule, {
       code: 'class Store { constructor(private name: string, private readonly strict: boolean) {} }',
       errors: [error('strict', '`constructor`')],
     },
+    {
+      code: 'function save(data: Data, overwrite: true) {}',
+      errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'class Store { accessor save = (item: Item, overwrite: boolean) => {} }',
+      errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'class A { set [(a: string, b = false) => "k"](v: number) {} }',
+      errors: [error('b', 'an anonymous function')],
+    },
   ],
 });
