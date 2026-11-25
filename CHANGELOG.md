@@ -1,4 +1,9 @@
-# Changelog
+﻿# Changelog
+
+## [1.0.1] - 2026-11-25
+
+### Fixed
+- Fix scoped isLabeled comment/grouping-parens handling, TypeScript wrapper unwrapping, AccessorProperty names, and standalone TS boolean literal types.
 
 ## 1.0.0 - 2026-10-18
 

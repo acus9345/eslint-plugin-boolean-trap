@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-boolean-trap",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ESLint rules that catch the boolean trap: positional true/false arguments and boolean parameters that make call sites unreadable.",
   "keywords": [
     "eslint",
