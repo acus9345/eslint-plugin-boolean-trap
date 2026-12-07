@@ -8,22 +8,29 @@ const DEFAULTS = {
 const NULLISH_TYPES = new Set(['TSUndefinedKeyword', 'TSNullKeyword']);
 
 /**
- * `boolean`, or a union of `boolean`/`true`/`false` with `null`/`undefined`.
+ * `boolean`, a boolean literal type, or a (possibly nested) union of those with `null`/`undefined`.
  * @param {any} type
  */
 function isBooleanType(type) {
-  if (type.type === 'TSBooleanKeyword') return true;
-  if (type.type === 'TSLiteralType') return isBooleanLiteral(type.literal);
-  if (type.type !== 'TSUnionType') return false;
   let hasBoolean = false;
-  for (const member of type.types) {
-    if (member.type === 'TSBooleanKeyword' || (member.type === 'TSLiteralType' && isBooleanLiteral(member.literal))) {
+
+  /** @param {any} member */
+  function visit(member) {
+    if (member.type === 'TSParenthesizedType') return visit(member.typeAnnotation);
+    if (member.type === 'TSBooleanKeyword') {
       hasBoolean = true;
-    } else if (!NULLISH_TYPES.has(member.type)) {
-      return false;
+      return true;
     }
+    if (member.type === 'TSLiteralType') {
+      if (!isBooleanLiteral(member.literal)) return false;
+      hasBoolean = true;
+      return true;
+    }
+    if (member.type === 'TSUnionType') return member.types.every(visit);
+    return NULLISH_TYPES.has(member.type);
   }
-  return hasBoolean;
+
+  return visit(type) && hasBoolean;
 }
 
 /** @param {any} identifier */
@@ -47,10 +54,14 @@ function getBooleanParam(param) {
 
 /** @param {any} node */
 function isSetter(node) {
+  if (node.type === 'TSMethodSignature') return node.kind === 'set';
+  const { parent } = node;
   return (
-    (node.parent?.type === 'MethodDefinition' || node.parent?.type === 'Property') &&
-    node.parent.kind === 'set' &&
-    node.parent.value === node
+    (parent?.type === 'MethodDefinition' ||
+      parent?.type === 'TSAbstractMethodDefinition' ||
+      parent?.type === 'Property') &&
+    parent.kind === 'set' &&
+    parent.value === node
   );
 }
 

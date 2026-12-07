@@ -89,6 +89,24 @@ tsRuleTester.run('no-boolean-params (TypeScript)', rule, {
     'function f(a: string, opts: { force: boolean }) {}',
     'function f(a: string, b: number = 1) {}',
     'type Fn = (a: string, b: boolean) => void',
+    'function f(a: string, b: (boolean | string) | undefined) {}',
+    'function f(a: string, b: null | undefined) {}',
+    {
+      code: 'abstract class A { abstract set visible(value: boolean); }',
+      options: [{ allowSingleParameter: false }],
+    },
+    {
+      code: 'interface A { set visible(value: boolean); }',
+      options: [{ allowSingleParameter: false }],
+    },
+    {
+      code: 'type A = { set visible(value: boolean); }',
+      options: [{ allowSingleParameter: false }],
+    },
+    {
+      code: 'const save = ((data: Data, overwrite = false) => {}) as SaveFn;',
+      options: [{ ignoreFunctions: ['save'] }],
+    },
   ],
   invalid: [
     {
@@ -102,6 +120,26 @@ tsRuleTester.run('no-boolean-params (TypeScript)', rule, {
     {
       code: 'function save(data: Data, overwrite: true | false | null) {}',
       errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'function save(data: Data, overwrite: (true | false) | undefined) {}',
+      errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'function save(data: Data, overwrite: boolean | (null | undefined)) {}',
+      errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'const save = ((data: Data, overwrite = false) => {}) as SaveFn;',
+      errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'class Store { save = ((item: Item, overwrite = false) => {}) satisfies SaveFn; }',
+      errors: [error('overwrite', '`save`')],
+    },
+    {
+      code: 'module.exports.run = ((task: Task, dry = false) => {}) as RunFn;',
+      errors: [error('dry', '`module.exports.run`')],
     },
     {
       code: 'function save(data: Data, overwrite: boolean = false) {}',

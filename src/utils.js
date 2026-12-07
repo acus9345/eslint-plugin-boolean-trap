@@ -26,6 +26,14 @@ function getKeyName(key, computed) {
   return null;
 }
 
+const TS_EXPRESSION_WRAPPERS = new Set([
+  'TSNonNullExpression',
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSTypeAssertion',
+  'TSInstantiationExpression',
+]);
+
 /**
  * Dotted name of an expression such as `foo`, `this.save`, `a.b.c` or `#run`.
  * When only the last segment is known (`getThing().toggle`) that segment is returned.
@@ -34,6 +42,9 @@ function getKeyName(key, computed) {
  */
 export function getStaticName(node) {
   if (!node) return null;
+  if (node.type === 'ChainExpression' || TS_EXPRESSION_WRAPPERS.has(node.type)) {
+    return getStaticName(node.expression);
+  }
   switch (node.type) {
     case 'Identifier':
       return node.name;
@@ -43,13 +54,6 @@ export function getStaticName(node) {
       return 'this';
     case 'Super':
       return 'super';
-    case 'ChainExpression':
-    case 'TSNonNullExpression':
-    case 'TSAsExpression':
-    case 'TSSatisfiesExpression':
-    case 'TSTypeAssertion':
-    case 'TSInstantiationExpression':
-      return getStaticName(node.expression);
     case 'MemberExpression': {
       const property = getKeyName(node.property, node.computed);
       if (!property) return null;
@@ -70,19 +74,25 @@ export function getFunctionName(node) {
   if (node.id?.type === 'Identifier') return node.id.name;
   if (node.type === 'TSMethodSignature') return getKeyName(node.key, node.computed);
 
-  const { parent } = node;
+  let current = node;
+  let { parent } = current;
+  while (parent && TS_EXPRESSION_WRAPPERS.has(parent.type) && parent.expression === current) {
+    current = parent;
+    parent = current.parent;
+  }
+
   switch (parent?.type) {
     case 'VariableDeclarator':
-      return parent.id.type === 'Identifier' ? parent.id.name : null;
+      return parent.init === current && parent.id.type === 'Identifier' ? parent.id.name : null;
     case 'MethodDefinition':
     case 'TSAbstractMethodDefinition':
     case 'Property':
     case 'PropertyDefinition':
     case 'AccessorProperty':
     case 'TSAbstractAccessorProperty':
-      return parent.value === node ? getKeyName(parent.key, parent.computed) : null;
+      return parent.value === current ? getKeyName(parent.key, parent.computed) : null;
     case 'AssignmentExpression':
-      return getStaticName(parent.left);
+      return parent.right === current ? getStaticName(parent.left) : null;
     default:
       return null;
   }
