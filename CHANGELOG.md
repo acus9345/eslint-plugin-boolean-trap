@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [1.0.2] - 2026-12-07
+
+### Fixed
+- Ignore abstract/interface TypeScript setters, support nested parenthesized boolean unions, and unwrap TypeScript expression wrappers in getFunctionName.
+
 ## [1.0.1] - 2026-11-25
 
 ### Fixed
